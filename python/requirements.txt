@@ -1,0 +1,23 @@
+# CAP-SEND Python Requirements
+# CircuitPython libraries (built-in, no pip install needed)
+# board - GPIO pin definitions
+# digitalio - Digital I/O control
+# time - Timing functions
+# pwmio - PWM signal generation
+# supervisor - Serial communication
+# analogio - Analog input reading
+
+# Hardware Requirements:
+# - Raspberry Pi Pico (RP2040) with CircuitPython installed
+# - 47µF 10V electrolytic capacitor
+# - 100Ω current limiting resistor
+# - Schottky diode (1N5817 or similar)
+# - 1µF ceramic capacitor (filter)
+# - 10kΩ resistor (filter)
+# - Breadboard and jumper wires
+
+# Installation:
+# 1. Install CircuitPython on your RP2040
+# 2. Copy the sender.py or receiver.py file to your RP2040
+# 3. Connect hardware according to circuit diagram
+# 4. Run the appropriate script
