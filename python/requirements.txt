@@ -9,10 +9,10 @@
 
 # Hardware Requirements:
 # - Raspberry Pi Pico (RP2040) with CircuitPython installed
-# - 47µF 10V electrolytic capacitor
+# - 47µF 10V electrolytic capacitor (transmitter)
 # - 100Ω current limiting resistor
 # - Schottky diode (1N5817 or similar)
-# - 1µF ceramic capacitor (filter)
+# - 1µF 10V electrolytic capacitor (receiver filter)
 # - 10kΩ resistor (filter)
 # - Breadboard and jumper wires
 

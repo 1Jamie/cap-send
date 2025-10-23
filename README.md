@@ -8,70 +8,216 @@ This project demonstrates an unconventional approach to wireless communication b
 
 This project intentionally uses components outside their designed specifications. The electrolytic capacitor is driven beyond its resonant frequency to exploit side effects (EMI generation) rather than its intended capacitive behavior. This is purely experimental and should be approached with caution.
 
-## Circuit Diagram
+## Circuit Diagram - Transmitter
 
 ```mermaid
 graph TB
-    subgraph "Transmitter RP2040"
-        TX_GPIO[GPIO Pin<br/>Signal Generator]
-        TX_GND[Ground]
+    subgraph "RP2040 Transmitter Board"
+        subgraph "Power Pins"
+            VCC[3.3V Power]
+            GND1[Ground]
+        end
+        
+        subgraph "GPIO Pins"
+            GP0[GP0 - PWM Output]
+            GND2[Ground]
+        end
     end
     
-    subgraph "Receiver RP2040"
-        RX_GPIO[GPIO Pin<br/>Signal Reader]
-        RX_GND[Ground]
+    subgraph "Transmitter Circuit Components"
+        R1["R1: 100Ω<br/>Current Limiting Resistor"]
+        C1["C1: 47µF 10V<br/>Electrolytic Capacitor<br/>(+ terminal marked)"]
     end
     
-    subgraph "EMI Generation Circuit"
-        CAP[47µF 10V<br/>Electrolytic Capacitor]
-        RES[Current Limiting<br/>Resistor]
-    end
+    %% Power connections
+    VCC -.->|"3.3V Power"| R1
+    GND1 -.->|"Ground"| C1
     
-    subgraph "Signal Recovery Circuit"
-        DIODE[Schottky Diode<br/>1N5817]
-        FILTER[RC Filter<br/>Capacitor + Resistor]
-    end
+    %% Signal connections
+    GP0 -->|"PWM Signal<br/>2MHz"| R1
+    R1 -->|"Current Limited<br/>Signal"| C1
+    C1 -->|"Negative Terminal"| GND2
     
-    TX_GPIO --> RES
-    RES --> CAP
-    CAP --> TX_GND
+    %% EMI generation
+    C1 -.->|"EMI Field<br/>Generated Here"| EMI_OUT["EMI Signal<br/>Transmitted"]
     
-    CAP -.->|EMI Signal| DIODE
-    DIODE --> FILTER
-    FILTER --> RX_GPIO
-    RX_GND --> FILTER
+    %% Styling for better readability
+    classDef powerPin fill:#4CAF50,stroke:#2E7D32,stroke-width:2px,color:#FFFFFF
+    classDef gpioPin fill:#2196F3,stroke:#1565C0,stroke-width:2px,color:#FFFFFF
+    classDef resistor fill:#FF9800,stroke:#E65100,stroke-width:2px,color:#FFFFFF
+    classDef capacitor fill:#F44336,stroke:#C62828,stroke-width:2px,color:#FFFFFF
+    classDef signal fill:#9C27B0,stroke:#6A1B9A,stroke-width:2px,color:#FFFFFF
     
-    style CAP fill:#ff9999
-    style DIODE fill:#99ff99
-    style TX_GPIO fill:#9999ff
-    style RX_GPIO fill:#9999ff
+    class VCC,GND1,GND2 powerPin
+    class GP0 gpioPin
+    class R1 resistor
+    class C1 capacitor
+    class EMI_OUT signal
 ```
 
-## Circuit Layout
+### Transmitter Wiring Instructions
+
+**RP2040 Connections:**
+- **GP0** → One end of 100Ω resistor
+- **3.3V** → Other end of 100Ω resistor  
+- **GND** → Negative terminal of 47µF capacitor
+
+**Component Connections:**
+- **100Ω Resistor:** Connect between 3.3V and GP0
+- **47µF Capacitor:** 
+  - Positive terminal (+) → Connected to 100Ω resistor (at GP0 side)
+  - Negative terminal (-) → Connected to GND
+
+**Important Notes:**
+- Ensure capacitor polarity is correct (+ terminal to signal, - terminal to ground)
+- Keep capacitor leads short to minimize parasitic inductance
+- Resistor prevents excessive current draw from RP2040
+
+## Circuit Diagram - Receiver
 
 ```mermaid
-graph LR
-    subgraph "Physical Layout"
-        subgraph "Transmitter Board"
-            TX_RP2040[RP2040<br/>Transmitter]
-            TX_CAP[47µF Cap<br/>Vertical Mount]
-            TX_RES[Resistor<br/>Current Limit]
+graph TB
+    subgraph "RP2040 Receiver Board"
+        subgraph "Power Pins"
+            VCC_RX[3.3V Power]
+            GND_RX1[Ground]
         end
         
-        subgraph "Receiver Board"
-            RX_RP2040[RP2040<br/>Receiver]
-            RX_DIODE[Schottky Diode<br/>1N5817]
-            RX_FILTER[RC Filter<br/>Components]
+        subgraph "GPIO Pins"
+            GP0_RX[GP0 - ADC Input]
+            GND_RX2[Ground]
         end
-        
-        TX_CAP -.->|EMI Field<br/>~2-3 inches| RX_DIODE
     end
     
-    style TX_CAP fill:#ff9999
-    style RX_DIODE fill:#99ff99
+    subgraph "Receiver Circuit Components"
+        D1["D1: 1N5817<br/>Schottky Diode<br/>(Cathode marked with line)"]
+        R2["R2: 10kΩ<br/>Pull-down Resistor"]
+        C2["C2: 1µF 10V<br/>Electrolytic Capacitor<br/>(+ terminal marked)"]
+    end
+    
+    %% EMI signal input
+    EMI_IN["EMI Signal<br/>from Transmitter"] -.->|"Detected EMI"| D1
+    
+    %% Signal processing
+    D1 -->|"Anode"| GP0_RX
+    D1 -->|"Cathode"| GND_RX1
+    
+    %% Filtering
+    GP0_RX -->|"Filtered Signal"| C2
+    C2 -->|"To Ground"| GND_RX2
+    
+    %% Pull-down resistor
+    GP0_RX -.->|"Pull-down"| R2
+    R2 -.->|"To Ground"| GND_RX2
+    
+    %% Power
+    VCC_RX -.->|"3.3V Power"| GP0_RX
+    
+    %% Styling for better readability
+    classDef powerPin fill:#4CAF50,stroke:#2E7D32,stroke-width:2px,color:#FFFFFF
+    classDef gpioPin fill:#2196F3,stroke:#1565C0,stroke-width:2px,color:#FFFFFF
+    classDef diode fill:#00BCD4,stroke:#0097A7,stroke-width:2px,color:#FFFFFF
+    classDef resistor fill:#FF9800,stroke:#E65100,stroke-width:2px,color:#FFFFFF
+    classDef capacitor fill:#795548,stroke:#5D4037,stroke-width:2px,color:#FFFFFF
+    classDef signal fill:#9C27B0,stroke:#6A1B9A,stroke-width:2px,color:#FFFFFF
+    
+    class VCC_RX,GND_RX1,GND_RX2 powerPin
+    class GP0_RX gpioPin
+    class D1 diode
+    class R2 resistor
+    class C2 capacitor
+    class EMI_IN signal
 ```
 
-## Technical Explanation
+### Receiver Wiring Instructions
+
+**RP2040 Connections:**
+- **GP0** → Anode of Schottky diode + 10kΩ resistor + 1µF capacitor
+- **3.3V** → Power supply (for ADC reference)
+- **GND** → Cathode of diode + other end of 10kΩ resistor + other end of 1µF capacitor
+
+**Component Connections:**
+- **Schottky Diode (1N5817):**
+  - Anode (unmarked end) → GP0
+  - Cathode (marked with line) → GND
+- **10kΩ Resistor:** Connect between GP0 and GND (pull-down)
+- **1µF Electrolytic Capacitor:** 
+  - Positive terminal (+) → GP0
+  - Negative terminal (-) → GND
+
+**Important Notes:**
+- Diode polarity is critical - cathode (marked) goes to ground
+- Electrolytic capacitor polarity is critical - + terminal to GP0, - terminal to GND
+- Keep all connections short to minimize noise
+- Position diode close to transmitter capacitor for better EMI detection
+
+## Physical Layout and Assembly
+
+### Transmitter Board Layout
+
+```
+RP2040 Transmitter Board (Top View)
+┌─────────────────────────────────┐
+│  [3.3V] [GP0] [GND] [GP1] ...  │ ← Pin headers
+│                                 │
+│  ┌─ 100Ω Resistor ─┐            │
+│  │                 │            │
+│  [3.3V] ───────────┴── [GP0]    │
+│                                 │
+│  ┌─ 47µF Cap ─┐                 │
+│  │ +         - │                 │
+│  │             │                 │
+│  [GP0] ────────┴── [GND]        │
+│                                 │
+│  EMI Field radiates from cap    │
+└─────────────────────────────────┘
+```
+
+### Receiver Board Layout
+
+```
+RP2040 Receiver Board (Top View)
+┌─────────────────────────────────┐
+│  [3.3V] [GP0] [GND] [GP1] ...  │ ← Pin headers
+│                                 │
+│  ┌─ 1N5817 Diode ─┐             │
+│  │ Anode    Cathode│             │
+│  │                 │             │
+│  [GP0] ───────────┴── [GND]    │
+│  │                             │
+│  ├─ 10kΩ Resistor ────────────┤
+│  │                             │
+│  ├─ 1µF Cap + - ─────────────┤
+│  │                             │
+│  [GND] ────────────────────────┤
+│                                 │
+│  Position diode near transmitter│
+└─────────────────────────────────┘
+```
+
+### Assembly Tips
+
+**Transmitter Assembly:**
+1. Mount RP2040 on breadboard or PCB
+2. Connect 100Ω resistor between 3.3V and GP0 pins
+3. Connect 47µF capacitor with + terminal to GP0 side of resistor
+4. Connect capacitor - terminal to GND
+5. Keep capacitor leads as short as possible
+6. Position capacitor vertically for better EMI radiation
+
+**Receiver Assembly:**
+1. Mount RP2040 on breadboard or PCB
+2. Connect Schottky diode anode to GP0
+3. Connect diode cathode to GND
+4. Add 10kΩ pull-down resistor between GP0 and GND
+5. Add 1µF electrolytic capacitor with + terminal to GP0 and - terminal to GND
+6. Position diode close to where transmitter capacitor will be
+7. Keep all connections short and neat
+
+**Critical Distances:**
+- Transmitter and receiver should be 2-3 inches apart
+- Capacitor and diode should be aligned for maximum coupling
+- Avoid metal objects between transmitter and receiver
 
 ### Component Abuse Theory
 
@@ -297,7 +443,7 @@ main_receiver()
 ### Receiver Components
 - 1x RP2040 microcontroller (Raspberry Pi Pico)
 - 1x Schottky diode (1N5817 or similar)
-- 1x 1µF ceramic capacitor (filter)
+- 1x 1µF 10V electrolytic capacitor (filter)
 - 1x 10kΩ resistor (filter)
 - Breadboard and jumper wires
 
